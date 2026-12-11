@@ -1,12 +1,20 @@
+import glob
 import numpy as np
 import matplotlib.pyplot as plt
 
-v = np.loadtxt('vpoints.txt', unpack=True).flatten()
-p = np.loadtxt('tpoints.txt', unpack=True).flatten()
+files = sorted(glob.glob("result*.txt"))
 
-print(len(v), len(p))
 plt.figure(0)
-plt.plot(v, p)
+for filename in files:
+  P,V,T,v1,v2,pp = np.loadtxt(filename, unpack=True, skiprows=1)
+  plt.plot(V, P, label=T[1])
+  plt.plot([v1[0], v2[0]], [pp[0], pp[0]])
+
 plt.xlim(0, 600)
-plt.ylim(0, 15)
+plt.ylim(-10, 15)
+plt.title("PV-diagrammi")
+plt.legend()
+#plt.figure(1)
+#plt.plot(P, T)
+#plt.title("PT-diagrammi")
 plt.show()

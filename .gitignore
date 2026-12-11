@@ -1,4 +1,5 @@
 *.mod
 *.o
-cubic_test.txt
+result*.txt
 *.exe
+test.f90
