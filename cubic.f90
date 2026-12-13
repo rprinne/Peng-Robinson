@@ -83,7 +83,7 @@ contains
     ! Tämän jälkeen voidaan esittää P(x) = (x-r1)Q(x),
     ! jossa Q(x) = αx^2 + βx + γ saadaan funktolla syndiv.
     ! Loput kaksi juurta saadaan funktiolla quad polynomista Q(x)
-    ! Funktio palauttaa juuret r1, r2, r2 sekä jakojäännöksen 
+    ! Funktio palauttaa juuret r1, r2, r3 sekä jakojäännöksen
     integer(int16), parameter   :: iterMax = 10000
     complex(real64), intent(in) :: a, b, c, d
     complex(real64)             :: cubic(4)

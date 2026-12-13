@@ -1,17 +1,20 @@
 Versio 1.0
 
 Ohjelma käyttää Peng-Robinsonin tilanyhtälöä ja laskee hiilidioksidin isotermin. Ohjelman syöte on n+1 riviä, ja ne ovat muotoa:
-  n mode T
+  n mode T Tc Pc ω
   v1 
   ...
   vn
 
-Ohjelma tulostaa n+1 riviä, jotka ovat muotoa:
-  n mode
-  P1, V1, T, Vn, Vk, Psat
+Ohjelma tulostaa n+2 riviä, jotka ovat muotoa:
+  n mode T Tc Pc ω
+  Vn, Vk, Psat
+  V1, P1
   ...
-  Pn, Vn, T, Vn, Vk, Psat
+  Vn, Pn
 
+Tc, Pc, ω = Peng-Robinsonin yhtälön parametrit
+kriittiinen lämpötila (K), kriittinen paine (Mpa) ja asentrisuustekijä
 P = paine, Mpa
 V = moolitilavuudet, cm^3/mol
 T = lämpötila, K
