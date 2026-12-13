@@ -97,7 +97,7 @@ contains
       df = (3.0_real64*a*x + 2.0_real64*b)*x + c
 
       x = x - f/df
-      if (abs( ((a*x+b)*x + c)*x +d ) < 1.0e-15_real64) then
+      if (abs( ((a*x+b)*x + c)*x +d ) < 1.0e-25_real64) then
         exit iterateFirstRoot
       end if
     enddo iterateFirstRoot

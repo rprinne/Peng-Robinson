@@ -152,6 +152,11 @@ contains
     if (T < Tc) then
       Psat = LeeKesler(Pc, T/Tc, omega)
       call iteratePsat(T, Pc, b_crit, aT, V1, V2, roots, Psat)
+    else
+      roots = (0.0_dp, 0.0_dp)
+      V1 = -1.0_dp
+      V2 = -1.0_dp
+      Psat = -1.0_dp
     endif
     do i=1,n
       V = vpoints(i)
@@ -239,7 +244,6 @@ end module peng_robinson
 !   call solveVfromPT(P, T, V1, V2, roots, Tc, Pc, omega)
 !   print *, P, T, V1, V2
 !   print *, roots
-
 ! end program testV
 
 ! program testT
