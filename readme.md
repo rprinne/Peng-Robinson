@@ -1,6 +1,6 @@
 Versio 1.0
 
-## Kääntöminen ja suorittaminen
+## Kääntäminen ja suorittaminen
 Ohjelma ratkaisee Peng-Robinsonin tilanyhtälön annettujen parametrien pohjalta. Ohjelma käännetään ja ajetaan komennoilla:
 
     make
@@ -34,12 +34,14 @@ Muuttujien merkitykset ja yksiköt:
 
 ## Isotermit
 Tässä moodissa ohjelma laskee isotermit kun syötetään n tilavuuspistettä vakiolämpötilassa. Ohjelmalla annetaan n+1 syöteriviä, joita ovat muodoltaan:
+
     n T Tc Pc ω
     V1 
     ...
     Vn
 
 Ohjelma tulostaa n+3 riviä, jotka ovat muotoa:
+
     n T Tc Pc ω
     Vn Vk Psat
     z1 z2 z3 q
@@ -51,6 +53,7 @@ Ohjelma tulostaa n+3 riviä, jotka ovat muotoa:
 Mukana tulevalla Python-ohjelmalla voidaan plotata lasketut isotermit.
 
 Esimerkkisyöte vpoints.txt voidaan ajaa ja plotata komennoilla:
+
   PR.exe < vpoints.txt > result.txt
   python plot.py
 
@@ -75,6 +78,7 @@ Ja tuloste:
     P V T
     V1 V2
     z1 z2 z3 q
+
 Jos V:tä ei voida ratkaista yksikäsitteisesti, niin ohjelma tulostaa V = -1.
 
 ## T:n ratkaisu
