@@ -1,157 +1,55 @@
 module peng_robinson
-  use cubicSolver
   use constants
+  use pr_iterator
   implicit none
 contains
-
-  pure real(dp) function LeeKesler(Pc, Tr, omega) result(Psat)
-    ! Laskee kylläisen höyryn höyrynpaineen Psat
-    ! kriittisestä paineesta Pc, redusoidusta lämpötilasta Tr = T/Tc
-    ! ja asentrisesta tekijästä omega
-    ! Lähde: https://en.wikipedia.org/wiki/Lee%E2%80%93Kesler_method
-    real(dp), intent(in) :: Pc, Tr, omega
-    real(dp)             :: f0, f1
-    f0 = 5.92714_dp-6.09648_dp/Tr-1.28862_dp*log(Tr)+0.169347_dp*Tr**6
-    f1 = 15.2518_dp-15.6875_dp/Tr-13.4721_dp*log(Tr)+0.43577_dp*Tr**6
-    Psat = Pc*exp(f0+omega*f1)
-  end function LeeKesler
-  
-  pure subroutine getPhysicalRoots(cmplxroots, realroots, n, root_min)
-    ! Valitaan juurista fysikaalisesti mielekkään: reaaliset ja kerrointa B suuremmat
-    ! Aliohjelma valitsee 3. asteen polynomin juurista reaaliset ja suuremmat kuin root_min
-    ! complxroots = vektori, joka sisältää polynomin kaikki juuret kompleksilukuina
-    ! realroots = vain reaaliset ja suuremmat kuin root_min juuret, suuruusjärjestyksessä, muut nollia
-    ! n = reaalisten ja positiivisten juurien lukumäärä
-    real(dp), parameter      :: minImag = 1.0e-15_dp
-    complex(dp), intent(in)  :: cmplxroots(3)
-    real(dp), intent(in)     :: root_min
-    integer, intent(out)     :: n
-    real(dp), intent(out)    :: realroots(3)
-    real(dp)                 :: minReal, maxReal, midReal
-    logical                  :: realRootMask(3)
-    integer                  :: minlocreal, maxlocreal
-
-    realRootMask = abs(aimag(cmplxroots)) < minImag .and. real(cmplxroots) > root_min
-    n = count(realRootMask)
-
-    realroots = real(cmplxroots)
-    minlocreal = minloc(realroots, dim=1, mask=realRootMask)
-    maxlocreal = maxloc(realroots, dim=1, mask=realRootMask, back=.true.)
-    
-    select case (n)
-    case (3)
-      minReal = realroots(minlocreal)
-      midReal = realroots(6-minlocreal-maxlocreal)
-      maxReal = realroots(maxlocreal)
-      realroots(1) = minReal
-      realroots(2) = midReal
-      realroots(3) = maxReal
-    case (2)
-      minReal = realroots(minlocreal)
-      maxReal = realroots(maxlocreal)
-      realroots(1) = minReal
-      realroots(2) = maxReal
-      realroots(3) = 0.0_dp
-    case (1)
-      minReal = realroots(minlocreal)
-      realroots(1) = minReal
-      realroots(2) = 0.0_dp
-      realroots(3) = 0.0_dp
-    case (0)
-      realroots = 0.0_dp
-    end select
-  end subroutine getPhysicalRoots
-  
-  pure subroutine iteratePsat(T, Pc, b_crit, aT, V1, V2, roots, Psat)
-    ! Tarkennetaan saturaatiohöyrynpainetta Psat iteroimalla
-    ! Ratkaistaa Peng-Robinsonin polynomin Z^3 - (1-B)Z^2 + (A-3B^2-2B)Z - (AB-B^2-B^3) juuret,
+    ! P paine (Mpa), T lämpötila (K), V moolitilavuus (cm^3/mol)
+    ! Psat(T) (Mpa) kylläisen höyryn höyrynpaine, lämpötilan funktio
+    ! Tsat(P) (Mpa) lämpötila jossa P = Psat
+    ! Tc, Pc, omega, kriittinen lämpötila ja paine sekä asentrisuuskerroin
+    ! a_crit, b_crit, aT, kappa Peng-Robinsonin yhtälön parametreja
+    !
+    ! Peng-Robinsonin yhtälö:
+    ! P = RT/(V-b_ctit) - aT/(V^2 + abV -b^2)
+    ! Polynomimuoto
+    ! Z^3 - (1-B)Z^2 + (A-3B^2-2B)Z - (AB-B^2-B^3) = 0,
     ! jossa A = aP/(R^2T^2), B = bP/(RT), Z = VP/(RT)
-    ! Juurista Z1 ja Z2 saadaan fugasiteetit F1 ja F2. Tasapainotilassa F1 = F2
-    real(dp), intent(in)    :: T, Pc, b_crit, aT
-    real(dp), intent(inout) :: Psat
-    real(dp), intent(out)   :: V1, V2
-    complex(dp), intent(out):: roots(4)
-    integer                 :: i, nroots
-    complex(dp)             :: m3, m2, m1, m0
-    real(dp)                :: P_low, P_high, Ap, Bp, Z1, Z2, F1, F2
-    real(dp)                :: roots_real(3)
 
-    P_low = 0.0_dp
-    P_high = Pc
-    PsatIteration: do i=1,1000
-      Ap = aT*Psat / (R**2 * T**2)
-      Bp = b_crit*Psat / (R*T)
-      m3 = cmplx( 1.0_dp,                     0.0, kind=dp)
-      m2 = cmplx( -(1.0_dp - Bp),             0.0, kind=dp)
-      m1 = cmplx(Ap -3.0_dp*Bp**2 -2.0_dp*Bp, 0.0, kind=dp)
-      m0 = cmplx( -(Ap*Bp - Bp**2 - Bp**3),   0.0, kind=dp)
-      roots = cubic(m3,m2,m1,m0)
+  pure subroutine createFluid(fluid, Tc, Pc, omega)
+    ! Siistitään koodia ja pakataan nämä muuttujat yhteen
+    real(dp), intent(in)          :: Tc, Pc, omega
+    type(fluidParam), intent(out) :: fluid
+    fluid%Tc = Tc
+    fluid%Pc = Pc
+    fluid%omega = omega
+    fluid%a_crit = 0.45724_dp*R**2*Tc**2/Pc
+    fluid%b_crit = 0.0778_dp*R*Tc/Pc
+    fluid%kappa = 0.37464_dp+1.54226_dp*omega-0.26992_dp*omega**2
+  end subroutine
 
-      call getPhysicalRoots(roots(1:3), roots_real, nroots, Bp)
+  subroutine solvePfromTV(n, Ppoints, Vpoints, T, V1, V2, Psat, roots, Tc, Pc, omega)
+    ! Ratkaistaan (T, V) -> P
+    ! 
+    ! Jos Tc < T, isotermi on monotonisesti vähenevä ja P saadaan T-isotermin pisteestä (V, P)
+    ! Töllöin vain yksi faasi on mahdollinen: ylikriittinen jos Pc < P ja tiivistymätön kaasu jos P < Pc
+    ! Jos T < Tc, niin useampi faasi on mahdollien. Ratkaistaan PR-polynomiyhtälöstä juuret:
+    ! 1 juuri => vain yksi faasi mahdollinen, P saadaan T-isotermin pisteestä (V, P)
+    ! 2 juurta => kaksi juurta yhdistyy spinodaalilla, käsitellään kuten 3 juurta
+    ! 3 juurta => kaksi mahdollista faasia kun V \in [V1, V2], niin P = Psat
+    real(dp), intent(in)    :: T, Tc, Pc, omega, Vpoints(:)
+    real(dp), intent(out)   :: Ppoints(:), V1, V2, Psat
+    complex(dp),intent(out) :: roots(4)
+    integer, intent(in)     :: n
+    integer                 :: i
+    real(dp)                :: T_copy, aT, V
+    type(fluidParam)        :: fluid
 
-      numberOfRoots: select case (nroots) 
-      case (3)
-        Z1 = roots_real(1)
-        Z2 = roots_real(3)
-        F1 = Psat*exp(Z1 - 1.0_dp - log(Z1-Bp) - Ap/(twosqr2*Bp) * log((Z1 + sqr2plus1*Bp)/(Z1-sqr2minus1*Bp)))
-        F2 = Psat*exp(Z2 - 1.0_dp - log(Z2-Bp) - Ap/(twosqr2*Bp) * log((Z2 + sqr2plus1*Bp)/(Z2-sqr2minus1*Bp)))
-        if (abs(F1 - F2) < 1.0e-8) then
-          V1 = Z1*R*T/Psat
-          V2 = Z2*R*T/Psat
-          exit
-        else
-          Psat = (F1/F2)*Psat
-        endif
-      case (2)
-        V1 = roots_real(1)*R*T/Psat
-        V2 = roots_real(2)*R*T/Psat
-        exit
-      case (1)
-        Z1 = roots_real(1)
-        if (Z1 < Zc) then
-          P_low = Psat
-          Psat = (P_low+P_high)/2.0_dp
-        else
-          P_high = Psat
-          Psat = (P_low+P_high)/2.0_dp
-        endif
-      case default
-        V1 = -1.0_dp
-        V2 = -1.0_dp
-        exit
-      end select numberOfRoots
-    enddo PsatIteration
-
-    if (nroots==3 .or. nroots==2) then
-      Psat = R*T/(V1-b_crit) - aT/(V1**2+2.0_dp*b_crit*V1-b_crit**2)
-    else
-      Psat = -1.0_dp
-    endif
-  end subroutine iteratePsat
-  
-  pure subroutine solvePfromTV(n, Ppoints, Vpoints, T, V1, V2, Psat, roots, Tc, Pc, omega)
-    ! Ratkaistaan paine P kun lämpötila T ja V on annettu
-    ! tulos sisältää (P, V1, V2, Psat)
-    ! P paine Mpa, T lämpötila K, V moolitilavuus cm^3/mol
-    ! a_crit, b_crit, aT ovat Peng-Robinsonin yhtälön parametreja
-    ! Jos P on kriittisen pisteen alapuolella, ratkaistaan myös Peng-Robinsonin
-    ! polynomiyhtälön juuret: Z^3 - (1-B)Z^2 + (A-3B^2-2B)Z - (AB-B^2-B^3) = 0
-    ! Juurista saadaan neste- ja kaasufaasien rajapisteet (V1, Psat) ja (V2, Psat)
-    real(dp), intent(in)  :: T, Tc, Pc, omega, Vpoints(:)
-    real(dp), intent(out) :: Ppoints(:), V1, V2, Psat
-    complex(dp), intent(out):: roots(4)
-    integer, intent(in)   :: n
-    integer               :: i
-    real(dp)              :: a_crit, b_crit, aT, kappa, V
-
-    a_crit = 0.45724_dp*R**2*Tc**2/Pc
-    b_crit = 0.0778_dp*R*Tc/Pc
-    kappa = 0.37464_dp+1.54226_dp*omega-0.26992_dp*omega**2
-    aT = a_crit*(1.0_dp+kappa*(1.0_dp-sqrt(T/Tc)))**2
+    call createFluid(fluid, Tc, Pc, omega)
+    aT = fluid%a_crit*(1.0_dp+fluid%kappa*(1.0_dp-sqrt(T/fluid%Tc)))**2
 
     if (T < Tc) then
-      Psat = LeeKesler(Pc, T/Tc, omega)
-      call iteratePsat(T, Pc, b_crit, aT, V1, V2, roots, Psat)
+      T_copy = T
+      call iteratePR(Psat, T_copy, V1, V2, roots, fluid, 1)
     else
       roots = (0.0_dp, 0.0_dp)
       V1 = -1.0_dp
@@ -160,26 +58,34 @@ contains
     endif
     do i=1,n
       V = vpoints(i)
-      Ppoints(i) = R*T/(V-b_crit) - aT/(V**2 + 2.0_dp*b_crit*V - b_crit**2)
+      Ppoints(i) = R*T/(V-fluid%b_crit) - aT/(V**2 + 2.0_dp*fluid%b_crit*V - fluid%b_crit**2)
     enddo
   end subroutine solvePfromTV
 
-  pure subroutine solveVfromPT(P, T, V1, V2, roots, Tc, Pc, omega)
+  pure subroutine solveVfromPT(P, V, T, V1, V2, roots, Tc, Pc, omega)
+    ! Ratkaistaan (P, T) -> V
+    ! Ratkaistaan juuret Z^3 - (1-B)Z^2 + (A-3B^2-2B)Z - (AB-B^2-B^3) = 0
+    ! 1 juuri => vain yksi faasi mahdollinen, lasketaav V1 = ZRT/P
+    ! 2 juurta => kaksi juurta yhdistyy spinodaalilla, käsitellään kuten 3 juurta
+    ! 3 juurta => kaksi mahdollista faasia, keskijuuri epävakaa, lasketaan fugasiteetit
+    ! Jos F1 = F2, niin neste ja kaasu ovat tasapainossa.
+    ! Tällöin Psat = P ja V \in [V1, V2]. V:llä ei yksiselitteistä ratkaisua, joten palautetaan V = -1 ja V1 ja V2.
+    ! Jos F1 =/= F2, niin vakaa faasi on se kumman fugasiteetti on pienempi
+    ! valitaan siis V = arg min{F(V1), F(V2)}
     real(dp), intent(in)    :: P, T, Tc, Pc, omega
-    real(dp), intent(out)   :: V1, V2
-    complex(dp), intent(out):: roots(4)
-    integer                 :: nroots
+    real(dp), intent(out)   :: V, V1, V2
+    complex(dp),intent(out) :: roots(4)
     complex(dp)             :: m3, m2, m1, m0
-    real(dp)                :: aT, a_crit, b_crit, kappa, Ap, Bp, Z1, Z2
+    real(dp)                :: aT, Ap, Bp, Z1, Z2, F1, F2
     real(dp)                :: roots_real(3)
+    integer                 :: nroots
+    type(fluidParam)        :: fluid
 
-    a_crit = 0.45724_dp*R**2*Tc**2/Pc
-    b_crit = 0.0778_dp*R*Tc/Pc
-    kappa = 0.37464_dp+1.54226_dp*omega-0.26992_dp*omega**2
-    aT = a_crit*(1.0_dp+kappa*(1.0_dp-sqrt(T/Tc)))**2
+    call createFluid(fluid, Tc, Pc, omega)
+    aT = fluid%a_crit*(1.0_dp+fluid%kappa*(1.0_dp-sqrt(T/fluid%Tc)))**2
     
     Ap = aT*P / (R**2 * T**2)
-    Bp = b_crit*P / (R*T)
+    Bp = fluid%b_crit*P / (R*T)
     m3 = cmplx( 1.0_dp,                     0.0, kind=dp)
     m2 = cmplx( -(1.0_dp - Bp),             0.0, kind=dp)
     m1 = cmplx(Ap -3.0_dp*Bp**2 -2.0_dp*Bp, 0.0, kind=dp)
@@ -187,72 +93,71 @@ contains
     roots = cubic(m3,m2,m1,m0)
 
     call getPhysicalRoots(roots(1:3), roots_real, nroots, Bp)
-    if (nroots == 3) then
+    
+    if (nroots > 1) then
+      ! Ratkaistaan fugasiteeteilla V \in {V1, V2, [V1, V2]}
       Z1 = roots_real(1)
       Z2 = roots_real(3)
-    elseif (nroots == 2) then
+      V1 = Z1*R*T/P
+      V2 = Z2*R*T/P
+      F1 = fugacity(P, Z1, Ap, Bp)
+      F2 = fugacity(P, Z2, Ap, Bp)
+      if (abs(F1-F2)<1.0E-15_dp) then
+        V = -1.0_dp
+      else
+        if (F1 < F2) V = V1
+        if (F1 >= F2) V = V2
+      endif
+
+    elseif (nroots == 1) then
+      ! Jos vain yksi juuri, niin V = ZRT/P yksikäsitteisesti
+      ! V1 = V2 = Psat = -1
       Z1 = roots_real(1)
-      Z2 = roots_real(2)
-    else
-      Z1 = roots_real(1)
-      Z2 = Z1
+      V = Z1*R*T/P
+      V1 = -1.0_dp
+      V2 = -1.0_dp
     endif
-    V1 = Z1*R*T/P
-    V2 = Z2*R*T/P
   end subroutine solveVfromPT
 
-  pure subroutine solveTfromPV(P, V, T, Tc, Pc, omega)
+  subroutine solveTfromPV(P, V, T, V1, V2, Tc, Pc, omega)
+    ! Ratkaistaan (P, V) -> T
+    ! Jos Pc < P, niin isotermit ovat aidosti monotonisia, joten T saadaan ratkaistua suoraan
+    ! Peng-Robinsonin yhtälöstä. Tämä täytyy kuitenkin ratkaista iteroimalla, koska T:tä ei voi ratkaista
+    ! analyyttisesti. Käytetään tässä yksinkertaista puolitusta, jossa 0 < 0 < 100*PV/R
+    ! Jos P < Pc, niin useampi faasi mahdollinen.
+    ! Ratkaistaan kyllästymislämpötila Tsat, eli se lämpötila, jossa annettu paine P = Psat.
+    ! Ratkaistaan samalla myös V1, V2, ja jos annettu V \in [V1, V2], niin T = Tsat.
+    ! Jos V \not\in [V1, V2], niin piste on yhden faasin alueella.
+    ! Tällöin T saadaan ratkaisemalla Peng-Robinsonin yhtälö samoin jos Pc < P
     real(dp), intent(in)    :: P, V, Tc, Pc, omega
-    real(dp), intent(out)   :: T
+    real(dp), intent(out)   :: T, V1, V2
+    complex(dp)             :: roots(4)
     integer                 :: i
-    real(dp)                :: aT, a_crit, b_crit, kappa
-    real(dp)                :: f, T_low, T_high
+    real(dp)                :: aT
+    real(dp)                :: P_copy, f, T_low, T_high, Tsat
+    type(fluidParam)        :: fluid
 
-    a_crit = 0.45724_dp*R**2*Tc**2/Pc
-    b_crit = 0.0778_dp*R*Tc/Pc
-    kappa = 0.37464_dp+1.54226_dp*omega-0.26992_dp*omega**2
+    call createFluid(fluid, Tc, Pc, omega)
+
+    if (P<Pc) then
+      P_copy = P
+      call iteratePR(P_copy, Tsat, V1, V2, roots, fluid, 2)
+      if (V1 <= V .and. V <= V2) then
+        T = Tsat
+        return
+      end if
+    endif
 
     T_low = 0.0_dp
     T_high = 100.0_dp*P*V/R
     iterateT: do i=1,1000
       T = (T_low + T_high)/2.0_dp
-      aT = a_crit*(1.0_dp+kappa*(1.0_dp-sqrt(T/Tc)))**2
-      f = R*T/(V-b_crit) - aT/(V**2 + 2.0_dp*b_crit*V - b_crit**2) - P
-      if (abs(f) < 1.0E-12_dp) then
-        exit iterateT
-      else
-        if (f < 0.0_dp) then
-          T_low = T
-        else
-          T_high = T
-        endif
-        if (T_high - T_low < 1.0E-12_dp) then
-          exit iterateT
-        endif
-      endif
+      aT = fluid%a_crit*(1.0_dp+fluid%kappa*(1.0_dp-sqrt(T/Tc)))**2
+      f = R*T/(V-fluid%b_crit) - aT/(V**2 + 2.0_dp*fluid%b_crit*V - fluid%b_crit**2) - P
+      if (abs(f) < 1.0E-12_dp) exit iterateT
+      if (f < 0.0_dp) T_low = T
+      if (f >= 0.0_dp) T_high = T
+      if (T_high - T_low < 1.0E-12_dp) exit iterateT
     enddo iterateT
   end subroutine solveTfromPV
 end module peng_robinson
-
-! program testV
-!   use peng_robinson
-!   implicit none
-!   real(dp)  :: P, T, V1, V2, Tc, Pc, omega
-!   complex(dp):: roots(4)
-
-!   read *, P, T, Tc, Pc, omega
-!   call solveVfromPT(P, T, V1, V2, roots, Tc, Pc, omega)
-!   print *, P, T, V1, V2
-!   print *, roots
-! end program testV
-
-! program testT
-!   use peng_robinson
-!   implicit none
-!   real(dp)  :: P, T, V, Tc, Pc, omega
-
-!   read *, P, V, Tc, Pc, omega
-!   call solveTfromPV(P, V, T, Tc, Pc, omega)
-!   print *, P, V, T
-
-! end program testT

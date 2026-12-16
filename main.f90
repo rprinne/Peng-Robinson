@@ -9,10 +9,19 @@ program main
   real(real64), allocatable :: input(:), output(:)
   real(real64)              :: T,V,P, Tc, Pc, omega, V1, V2, Psat
   complex(real64)           :: roots(4)
-  integer                   :: n, mode, i
+  integer                   :: n, i, mode, argnum
+  character(len=10)         :: arg
 
-  print *, "mode: 1=isotermit, 2= P from (V,T), 3= V from (T,P), 4=T from (P,V)"
-  read *, mode
+  ! Luetaan ohjelman suoritusmoodi komentoriviargumenttina
+  ! Oletus mode = 1
+  argnum = command_argument_count()
+  if (argnum == 0) then
+    mode = 1
+  else
+    call get_command_argument(1, arg)
+    read(arg, *) mode
+  end if
+
   select case (mode)
   case (isotherm)
     read *, n, T, Tc, Pc, omega
@@ -38,20 +47,22 @@ program main
     else
       P = output(1)
     endif
-    print "(3F12.5)", P, V, T
-    print "(4F20.5)", V1, V2, Psat, output(1)
+    print *, P, V, T
+    print *, V1, V2, Psat, output(1)
     print "(4('(', ES12.5, ',',1X, ES12.5, ')', 1X))", roots
-  
+
   case (VfromPT)
     read *, P, T, Tc, Pc, omega
-    call solveVfromPT(P, T, V1, V2, roots, Tc, Pc, omega)
-    print *, P, T, V1, V2
+    call solveVfromPT(P, V, T, V1, V2, roots, Tc, Pc, omega)
+    print *, P, V, T
+    print*, V1, V2
     print "(4('(', ES12.5, ',',1X, ES12.5, ')', 1X))", roots
-  
+
   case (TfromPV)
     read *, P, V, Tc, Pc, omega
-    call solveTfromPV(P, V, T, Tc, Pc, omega)
+    call solveTfromPV(P, V, T, V1, V2, Tc, Pc, omega)
     print *, P, V, T
+    print *, V1, V2
   end select
   
 end program main
