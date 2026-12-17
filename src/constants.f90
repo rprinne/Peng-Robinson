@@ -12,6 +12,8 @@ module constants
     real(dp)  :: kappa
   end type fluidParam
 
+  real(dp), parameter :: fugTolerance = 1.0e-8_dp
+
   real(dp), parameter :: R = 8.31446261815324_dp
   real(dp), parameter :: Zc = 0.307401_dp
   ! CO2

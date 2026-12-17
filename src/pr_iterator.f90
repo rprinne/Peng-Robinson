@@ -120,7 +120,7 @@ contains
         Z2 = roots_real(3)
         F1 = fugacity(P, Z1, Ap, Bp)
         F2 = fugacity(P, Z2, Ap, Bp)
-        if (abs(F1 - F2) < 1.0e-8_dp) then
+        if (abs(F1 - F2) < fugTolerance) then
           V1 = Z1*R*T/P
           V2 = Z2*R*T/P
           exit

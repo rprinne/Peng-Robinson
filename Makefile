@@ -1,23 +1,24 @@
 FC = gfortran
+CFLAGS = -O3 -Jobj
 
-CFLAGS = -O3
-
-SOURCES = cubic.f90 constants.f90 pr_iterator.f90 pr.f90 main.f90
-OBJECTS = $(subst .f90,.o,$(SOURCES))
+SOURCES = src/cubic.f90 src/constants.f90 src/pr_iterator.f90 src/pr.f90 src/main.f90
+OBJECTS = $(patsubst src/%.f90,obj/%.o,$(SOURCES))
 
 PROGRAM = PR
 
 $(PROGRAM): $(OBJECTS)
 	$(FC) $(CFLAGS) -o $@ $^
 
-%.o %.mod: %.f90
-	$(FC) $(CFLAGS) -c -o $*.o $<
-	@touch $@
+obj/%.o: src/%.f90 | obj
+	$(FC) $(CFLAGS) -c -o $@ $<
 
-pr_iterator.f90: constants.f90 cubic.f90
-pr.f90: constants.f90 cubic.f90
-main.f90: constants.f90 pr.f90
+obj:
+	mkdir -p obj
+
+obj/pr_iterator.f90: obj/constants.f90 obj/cubic.f90
+obj/pr.f90: obj/constants.f90 obj/cubic.f90
+obj/main.f90: obj/constants.f90 obj/pr.f90
 
 .PHONY: clean
 clean:
-	rm -rf *.o *.mod $(PROGRAM)
+	rm -rf obj $(PROGRAM)

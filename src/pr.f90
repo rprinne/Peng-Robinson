@@ -102,7 +102,7 @@ contains
       V2 = Z2*R*T/P
       F1 = fugacity(P, Z1, Ap, Bp)
       F2 = fugacity(P, Z2, Ap, Bp)
-      if (abs(F1-F2)<1.0E-15_dp) then
+      if (abs(F1-F2)<fugTolerance) then
         V = -1.0_dp
       else
         if (F1 < F2) V = V1
@@ -139,6 +139,9 @@ contains
 
     call createFluid(fluid, Tc, Pc, omega)
 
+    V1 = -1.0_dp
+    V2 = -1.0_dp
+    Tsat = -1.0_dp
     if (P<Pc) then
       P_copy = P
       call iteratePR(P_copy, Tsat, V1, V2, roots, fluid, 2)
