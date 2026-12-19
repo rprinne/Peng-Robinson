@@ -1,5 +1,6 @@
 module peng_robinson
   use constants
+  use pr_functions
   use pr_iterator
   implicit none
 contains
@@ -15,19 +16,7 @@ contains
     ! Z^3 - (1-B)Z^2 + (A-3B^2-2B)Z - (AB-B^2-B^3) = 0,
     ! jossa A = aP/(R^2T^2), B = bP/(RT), Z = VP/(RT)
 
-  pure subroutine createFluid(fluid, Tc, Pc, omega)
-    ! Siistitään koodia ja pakataan nämä muuttujat yhteen
-    real(dp), intent(in)          :: Tc, Pc, omega
-    type(fluidParam), intent(out) :: fluid
-    fluid%Tc = Tc
-    fluid%Pc = Pc
-    fluid%omega = omega
-    fluid%a_crit = 0.45724_dp*R**2*Tc**2/Pc
-    fluid%b_crit = 0.0778_dp*R*Tc/Pc
-    fluid%kappa = 0.37464_dp+1.54226_dp*omega-0.26992_dp*omega**2
-  end subroutine
-
-  subroutine solvePfromTV(n, Ppoints, Vpoints, T, V1, V2, Psat, roots, Tc, Pc, omega)
+  pure subroutine solvePfromTV(n, Ppoints, Vpoints, T, V1, V2, Psat, roots, Tc, Pc, omega)
     ! Ratkaistaan (T, V) -> P
     ! 
     ! Jos Tc < T, isotermi on monotonisesti vähenevä ja P saadaan T-isotermin pisteestä (V, P)
@@ -69,7 +58,7 @@ contains
     ! 2 juurta => kaksi juurta yhdistyy spinodaalilla, käsitellään kuten 3 juurta
     ! 3 juurta => kaksi mahdollista faasia, keskijuuri epävakaa, lasketaan fugasiteetit
     ! Jos F1 = F2, niin neste ja kaasu ovat tasapainossa.
-    ! Tällöin Psat = P ja V \in [V1, V2]. V:llä ei yksiselitteistä ratkaisua, joten palautetaan V = -1 ja V1 ja V2.
+    ! Tällöin P = Psat ja V \in [V1, V2]. V:llä ei yksiselitteistä ratkaisua, joten palautetaan V = -1 ja V1 ja V2.
     ! Jos F1 =/= F2, niin vakaa faasi on se kumman fugasiteetti on pienempi
     ! valitaan siis V = arg min{F(V1), F(V2)}
     real(dp), intent(in)    :: P, T, Tc, Pc, omega
@@ -102,7 +91,7 @@ contains
       V2 = Z2*R*T/P
       F1 = fugacity(P, Z1, Ap, Bp)
       F2 = fugacity(P, Z2, Ap, Bp)
-      if (abs(F1-F2)<fugTolerance) then
+      if (F1-F2 <fugTolerance) then
         V = -1.0_dp
       else
         if (F1 < F2) V = V1
@@ -119,11 +108,11 @@ contains
     endif
   end subroutine solveVfromPT
 
-  subroutine solveTfromPV(P, V, T, V1, V2, Tc, Pc, omega)
+  pure subroutine solveTfromPV(P, V, T, V1, V2, Tc, Pc, omega)
     ! Ratkaistaan (P, V) -> T
-    ! Jos Pc < P, niin isotermit ovat aidosti monotonisia, joten T saadaan ratkaistua suoraan
+    ! Jos Pc <= P, niin isotermit ovat aidosti monotonisia, joten T saadaan ratkaistua suoraan
     ! Peng-Robinsonin yhtälöstä. Tämä täytyy kuitenkin ratkaista iteroimalla, koska T:tä ei voi ratkaista
-    ! analyyttisesti. Käytetään tässä yksinkertaista puolitusta, jossa 0 < 0 < 100*PV/R
+    ! analyyttisesti. Käytetään tässä yksinkertaista puolitusta, jossa 0 < T < 100*PV/R
     ! Jos P < Pc, niin useampi faasi mahdollinen.
     ! Ratkaistaan kyllästymislämpötila Tsat, eli se lämpötila, jossa annettu paine P = Psat.
     ! Ratkaistaan samalla myös V1, V2, ja jos annettu V \in [V1, V2], niin T = Tsat.

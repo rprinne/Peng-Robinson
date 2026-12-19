@@ -19,7 +19,7 @@ Ohjelmalle voidaan antaa komentorivillä moodi, joka määrittää sen toiminnan
 Muuttujien merkitykset ja yksiköt:
 <ul>
 <li>n = isotermin pisteiden lukumäärä</li>
-<li>P = paine, Mpa (tuloksessa joko Psat tai Ppr)</li>
+<li>P = paine, MPa (tuloksessa joko Psat tai Ppr)</li>
 <li>V = moolitilavuus, cm^3/mol</li>
 <li>T = lämpötila, K</li>
 <li>Pc = kriittinen paine, MPa</li>

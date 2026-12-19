@@ -26,8 +26,9 @@ contains
     ! x = (-b ± s)/(2a), jossa s = sqrt(b^2 - 4ac)
     ! Reaalisessa tapauksessa ratkaistaan se kummassa -b ja ±s ovat samanmerkkiset.
     ! Kompleksilukuihin tämä yleistyy siten, että ratkaistaan se juuri, jossa
-    ! Re(b*s) >= 0, jossa * tarkoittaa pitetuloa, lähde:
-    ! Kappale 5.6: NUMERICAL RECIPES: The Art of Scientific Computing
+    ! Re(b* s) >= 0, jossa * komplekikonjugaattia:
+    ! Re((a+bi)*(c+di)) = Re((a-bi)(c+di)) = ac+bd
+    ! lähde: Kappale 5.6: NUMERICAL RECIPES: The Art of Scientific Computing
     ! Toinen juuri saadaan Vietan kaavalla:
     ! x1*x2 = c/a => x2 = c/(a*x1)
     ! https://en.wikipedia.org/wiki/Vieta%27s_formulas

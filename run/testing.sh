@@ -1,22 +1,22 @@
 #!/bin/bash
-co2="304.13  7.3773  0.22394"
+co2="304.1282  7.3773  0.22394"
 
-# P (MPa)                V (cm^3/mol)           T (K)    Regime / What it tests
+# Testikolmikot (P, V, T) NIST-tietokannasta
 cases=(
-  "0.51598361240234680   100.0                  216.59"  # 1. Triple-point two-phase dome (low Tr, Psat/Tsat, V=-1)
-  "1.7708501121680418    200.0                  250.00"  # 2. Mid-dome two-phase equilibrium (Psat/Tsat, V=-1)
-  "1.5000000000000000    1173.0750593459952     250.00"  # 3. Metastable 3-root vapor (P < Psat, F1 > F2, V > V2)
-  "2.0000000000000000    41.092902415883081     250.00"  # 4. Metastable 3-root liquid (P > Psat, F1 < F2, V < V1)
-  "7.3763046974481927    105.37                 304.12"  # 5. Near-critical dome (Tc - 0.01 K, root coalescence)
-  "7.3779347902108050    105.37                 304.13"  # 6. Critical isotherm (T = Tc, P >= Pc branch)
-  "18.744015318245317    80.0                   350.00"  # 7. Supercritical fluid (T > Tc, P > Pc)
-  "7595.6636814511130    26.93                  250.00"  # 8. Extreme high-P liquid (V -> b+ co-volume limit)
+  "2.0     0.5000     253.65"  # 1. Tasapainopiste (V1, V2) = (0.042755, 0.83764) l/mol
+  "1.5     1.1733     250.00"  # 2. höyryfaasi
+  "2.0     0.042039   250.00"  # 3. nestefaasi
+  "7.3770	 0.083991	  304.12"  # 4. Lähellä kriittistä pistettä
+  "7.3773  0.10294    304.13"  # 5. Kriittinen piste
+  "18.000  0.078397   350.00"  # 6. Ylikriittinen piste
+  "794.76  0.037345   870.00"  # 7. Äärimämmäinen paine ja lämpötila
 )
 
 i=1
 echo "Lasketaan P hiilidioksidille useilla eri (T, V)"
 for case in "${cases[@]}"; do
   read -r P V T <<< "$case"
+  V=$(echo "(1000*$V)" | bc -l)
   echo ""
   echo "Case $i"
   echo "(Tc, Pc, w) = $co2"
