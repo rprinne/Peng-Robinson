@@ -91,7 +91,7 @@ contains
       V2 = Z2*R*T/P
       F1 = fugacity(P, Z1, Ap, Bp)
       F2 = fugacity(P, Z2, Ap, Bp)
-      if (F1-F2 <fugTolerance) then
+      if (abs(F1-F2) <fugTolerance) then
         V = -1.0_dp
       else
         if (F1 < F2) V = V1

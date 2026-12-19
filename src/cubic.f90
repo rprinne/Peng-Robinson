@@ -38,7 +38,7 @@ contains
 
     if (real(c)==0_real64 .and. aimag(c)==0_real64) then
       quad(1) = (0_real64,0_real64)
-      quad(2) = b/a
+      quad(2) = -b/a
       return
     endif
     s = sqrt( b**2 - 4.0_real64*a*c )
